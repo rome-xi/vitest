@@ -70,10 +70,16 @@ function element<T extends HTMLElement | SVGElement | null | Locator>(
   if (currentTest && (hasActiveTrace || hasActiveTraceView)) {
     const sourceError = new Error('__vitest_mark_trace__')
     const traceRangeId = hasActiveTraceView ? createBrowserTraceRangeId() : undefined
-    const getSelector = () =>
-      !elementOrLocator || elementOrLocator instanceof Element
-        ? undefined
-        : elementOrLocator.serialize()
+    const getSelector = () => {
+      if (!elementOrLocator || elementOrLocator instanceof Element) {
+        return
+      }
+      try {
+        return elementOrLocator.serialize()
+      } catch {
+        // serialize() throws when nothing matches yet; tracing must not stop the poll
+      }
+    }
     const getTraceName = (assertion: Assertion) => {
       const isNot = chai.util.flag(assertion, 'negate')
       const name = chai.util.flag(assertion, '_name') || '<unknown>'
